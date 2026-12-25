@@ -12,10 +12,14 @@
 import numpy as np
 import pandas as pd
 
-
-def load_synthetic(n: int = 10000, seed: int = 42) -> pd.DataFrame:
+def load_synthetic(n: int = 10, seed: int = 23) -> pd.DataFrame:
     """TODO: 生成 n 行合成数据"""
-    raise NotImplementedError("Day 1 下午的任务：先写我，10 行以内")
+    rng = np.random.default_rng(seed)
+    age = rng.integers(18,60,size=n)
+    income = rng.integers(10000,200000,size=n)
+    disease = rng.binomial(1,0.3,size=n)
+    return pd.DataFrame({"age": age, "income": income, "disease": disease})
+
 
 
 def clamp_ranges() -> dict:
