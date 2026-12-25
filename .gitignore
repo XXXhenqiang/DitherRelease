@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# C++ 构建产物
+build/
+cmake-build-*/
+*.pyd
+*.so
+*.obj
+*.exe
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# 数据（不提交数据集，README 中说明获取方式）
+data/raw/
+*.csv
+!data/sample/*.csv
+
+# 系统
+.DS_Store
+Thumbs.db

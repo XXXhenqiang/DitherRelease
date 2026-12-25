@@ -1,0 +1,6 @@
+numpy
+pandas
+matplotlib
+streamlit
+pybind11
+pytest
