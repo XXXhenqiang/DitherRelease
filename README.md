@@ -33,7 +33,6 @@
 │   ├── index.html
 │   ├── app.js
 │   └── style.css
-├── docs/               # CS860 学习笔记与项目交接文档
 ├── requirements.txt
 └── pyproject.toml      # uv 管理（含 flask、numpy、pandas）
 ```
