@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DP 数据发布系统 · 差分隐私实验台</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>🔒 DP 数据发布系统</h1>
+  <p class="subtitle">拉普拉斯机制 · 指数机制 · 隐私预算管理 · 效用评估</p>
+  <div id="budget-badge" title="隐私预算">
+    <span id="budget-text">ε 剩余 — / —</span>
+    <div class="budget-bar"><div id="budget-fill"></div></div>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="tab active" data-tab="data">① 数据面板</button>
+  <button class="tab" data-tab="query">② 查询面板</button>
+  <button class="tab" data-tab="result">③ 结果面板</button>
+  <button class="tab" data-tab="eval">④ 效用评估</button>
+</nav>
+
+<main>
+  <!-- ============ ① 数据面板 ============ -->
+  <section id="tab-data" class="panel active">
+    <h2>内置公开数据集</h2>
+    <p id="dataset-info" class="muted">加载中…</p>
+    <table id="field-table">
+      <thead><tr><th>字段名</th><th>类型</th><th>值域 / 候选类别</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p class="muted small">界面只展示统计元数据，不暴露任何单条原始记录。数值字段的公开值域是灵敏度有界（裁剪）的前提。</p>
+  </section>
+
+  <!-- ============ ② 查询面板 ============ -->
+  <section id="tab-query" class="panel">
+    <h2>配置查询</h2>
+    <div class="form-grid">
+      <label>查询类型
+        <select id="q-type">
+          <option value="count">COUNT — 计数</option>
+          <option value="sum">SUM — 求和</option>
+          <option value="mean">MEAN — 均值</option>
+          <option value="most_frequent">指数机制 — 最常见类别</option>
+        </select>
+      </label>
+      <label id="q-field-wrap">目标字段
+        <select id="q-field"></select>
+      </label>
+      <label>本次申请 ε
+        <input id="q-epsilon" type="number" min="0.01" step="0.05" value="0.2">
+      </label>
+    </div>
+
+    <h3>过滤条件（可选）</h3>
+    <div id="filters"></div>
+    <button id="add-filter" class="btn small">＋ 添加过滤条件</button>
+
+    <div class="budget-box">
+      <div>剩余预算：<b id="q-remaining">—</b>　总预算：<b id="q-total">—</b>　已消耗：<b id="q-spent">—</b></div>
+      <div class="budget-bar large"><div id="q-budget-fill"></div></div>
+      <div class="reset-row">
+        <input id="reset-total" type="number" min="0.1" step="0.5" placeholder="新总预算（可选）">
+        <button id="btn-reset" class="btn small warn">重置预算</button>
+      </div>
+    </div>
+
+    <div id="reject-box" class="reject hidden"></div>
+    <button id="btn-query" class="btn primary">提交查询</button>
+    <p class="muted small">数值型结果使用拉普拉斯机制；分类型选择使用指数机制。预算不足时查询被拒绝且不扣预算。</p>
+  </section>
+
+  <!-- ============ ③ 结果面板 ============ -->
+  <section id="tab-result" class="panel">
+    <h2>查询结果</h2>
+    <div id="result-empty" class="muted">尚未执行查询。</div>
+    <div id="result-cards" class="cards hidden"></div>
+    <div id="exp-mech-box" class="hidden">
+      <h3>指数机制：候选集与选择概率</h3>
+      <div id="exp-chart" class="chart medium"></div>
+      <p class="muted small">P(选 r) ∝ exp(ε·u(r)/2Δu)，效用 u = 各类别计数，Δu = 1。Iris 三个类别各 50 条、计数相等，故低 ε 时概率接近均匀 (1/3,1/3,1/3) —— ε 越小越接近随机猜测。</p>
+    </div>
+    <h3>审计日志</h3>
+    <table id="audit-table">
+      <thead><tr><th>#</th><th>时间</th><th>事件</th><th>查询</th><th>ε</th><th>结果</th><th>状态</th><th>剩余预算</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <!-- ============ ④ 效用评估 ============ -->
+  <section id="tab-eval" class="panel">
+    <h2>效用评估（离线实验，不消耗查询面板预算）</h2>
+
+    <h3>固定查询集</h3>
+    <p class="muted small">控制变量：图 A 只扫描 ε，图 B 只扫描查询次数，二者不同时变化。指数机制结果单独评估。</p>
+    <div id="eval-queries"></div>
+    <button id="eval-add-query" class="btn small">＋ 添加查询到查询集</button>
+
+    <div class="form-grid">
+      <label>实验模式
+        <select id="exp-mode">
+          <option value="epsilon_sweep">图 A：ε vs 平均误差</option>
+          <option value="count_sweep">图 B：查询次数 / 剩余预算 vs 平均误差</option>
+        </select>
+      </label>
+      <label>重复次数 N
+        <input id="exp-n" type="number" min="10" step="10" value="100">
+      </label>
+      <label class="mode-a">ε 列表（逗号分隔）
+        <input id="exp-epsilons" value="0.05,0.1,0.2,0.3,0.5,0.8,1.0,1.5,2.0">
+      </label>
+      <label class="mode-b hidden">每次查询 ε
+        <input id="exp-eps-fixed" type="number" min="0.01" step="0.05" value="0.2">
+      </label>
+      <label class="mode-b hidden">最大查询次数 k
+        <input id="exp-k" type="number" min="2" step="1" value="15">
+      </label>
+    </div>
+    <button id="btn-run-exp" class="btn primary">运行实验</button>
+
+    <div id="chart-main" class="chart large"></div>
+    <div id="chart-second" class="chart large"></div>
+
+    <h3>加噪前后分布对比（直方图，Δ=2）</h3>
+    <div class="form-grid">
+      <label>数值字段 <select id="dist-field"></select></label>
+      <label>桶数 <input id="dist-bins" type="number" min="5" max="60" value="20"></label>
+      <label>ε <input id="dist-eps" type="number" min="0.05" step="0.05" value="1.0"></label>
+    </div>
+    <button id="btn-dist" class="btn">生成分布对比</button>
+    <div id="dist-chart" class="chart large"></div>
+  </section>
+</main>
+
+<footer>
+  <span>DitherRelease · 有界 DP 约定（replace-one）：COUNT Δ=1，SUM/MEAN 裁剪到公开值域后 Δ=hi−lo，直方图 Δ=2，指数机制 Δu=1。</span>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

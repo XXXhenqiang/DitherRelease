@@ -10,6 +10,7 @@ dependencies = [
     "pandas",
     "matplotlib",
     "streamlit",
+    "flask>=3.1.3",
 ]
 
 [dependency-groups]
